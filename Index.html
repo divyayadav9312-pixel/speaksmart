@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpeakSmart</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#e8eefc;color:#14214d}
+header{background:#2459d6;color:#fff;padding:24px 20px;border-radius:0 0 32px 32px}
+header h1{margin:0 0 6px;font-size:28px}
+header p{margin:4px 0;font-size:15px}
+nav{display:flex;gap:8px;padding:14px 16px 0}
+nav button{flex:1;padding:12px 4px;border:0;border-radius:12px;background:#fff;color:#2459d6;font-size:15px;font-weight:bold}
+nav button.on{background:#2459d6;color:#fff}
+main{padding:14px 16px 40px}
+.card{background:#fff;border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 4px 12px rgba(20,33,77,.08)}
+.card h2{margin:0 0 10px;font-size:22px}
+.en{font-size:24px;font-weight:bold;margin:6px 0}
+.hi{font-size:19px;margin:6px 0;color:#444}
+.say{font-size:15px;color:#555;margin:6px 0 14px}
+button.btn{background:#2459d6;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px;margin:4px 6px 4px 0}
+button.alt{background:#e8eefc;color:#2459d6}
+button.opt{display:block;width:100%;text-align:left;background:#f3f6ff;border:2px solid #d5def7;border-radius:12px;padding:14px;margin:8px 0;font-size:17px;color:#14214d}
+button.opt.ok{background:#d9f5df;border-color:#2e9e4f}
+button.opt.bad{background:#fde0e0;border-color:#d64545}
+.count{font-size:14px;color:#666}
+.result{font-size:18px;margin:12px 0;padding:12px;border-radius:12px;background:#f3f6ff}
+.good{color:#2e9e4f}.bad{color:#d64545}
+.hidden{display:none}
+.big{font-size:42px;text-align:center;margin:10px 0}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📚 SpeakSmart</h1>
+<p>Learn English. Speak Confidently.</p>
+<p>Hindi mein samjho, English mein bolo!</p>
+</header>
+
+<nav>
+<button id="t-learn" class="on" onclick="show('learn')">📖 Lessons</button>
+<button id="t-speak" onclick="show('speak')">🗣️ Speak</button>
+<button id="t-quiz" onclick="show('quiz')">❓ Quiz</button>
+</nav>
+
+<main>
+
+<!-- LESSONS -->
+<section id="learn">
+<div class="card">
+<div class="count" id="l-count"></div>
+<div class="en" id="l-en"></div>
+<div class="hi" id="l-hi"></div>
+<div class="say" id="l-say"></div>
+<button class="btn" onclick="speak(L[li].en)">🔊 Listen</button>
+<button class="btn alt" onclick="goSpeak()">🎤 Practice this</button>
+<div style="margin-top:10px">
+<button class="btn alt" onclick="moveL(-1)">⬅ Back</button>
+<button class="btn" onclick="moveL(1)">Next ➡</button>
+</div>
+</div>
+</section>
+
+<!-- SPEAKING -->
+<section id="speak" class="hidden">
+<div class="card">
+<h2>🗣️ Speaking Practice</h2>
+<div class="count" id="s-count"></div>
+<div class="en" id="s-en"></div>
+<div class="hi" id="s-hi"></div>
+<button class="btn alt" onclick="speak(L[si].en)">🔊 Listen first</button>
+<button class="btn" id="micBtn" onclick="listen()">🎤 Tap and speak</button>
+<div class="result hidden" id="s-res"></div>
+<div style="margin-top:10px">
+<button class="btn alt" onclick="moveS(-1)">⬅ Back</button>
+<button class="btn alt" onclick="moveS(1)">Next ➡</button>
+</div>
+</div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="hidden">
+<div class="card" id="q-box"></div>
+</section>
+
+</main>
+
+<script>
+// ---- LESSONS (aap yahan naye sentences add kar sakti hain) ----
+var L = [
+ {en:"How are you?", hi:"आप कैसे हैं?", say:"Haw aar yoo?"},
+ {en:"I am fine, thank you.", hi:"मैं ठीक हूँ, धन्यवाद।", say:"Aai am faain, thaink yoo."},
+ {en:"What is your name?", hi:"आपका नाम क्या है?", say:"Wot iz yor naim?"},
+ {en:"My name is Riya.", hi:"मेरा नाम रिया है।", say:"Mai naim iz Riya."},
+ {en:"Nice to meet you.", hi:"आपसे मिलकर अच्छा लगा।", say:"Nais tu meet yoo."},
+ {en:"Where do you live?", hi:"आप कहाँ रहते हैं?", say:"Wer doo yoo liv?"},
+ {en:"I want some water.", hi:"मुझे थोड़ा पानी चाहिए।", say:"Aai wont sam woter."},
+ {en:"Please help me.", hi:"कृपया मेरी मदद कीजिए।", say:"Pleez help mee."},
+ {en:"See you tomorrow.", hi:"कल मिलते हैं।", say:"See yoo tumoro."},
+ {en:"Thank you very much.", hi:"आपका बहुत बहुत धन्यवाद।", say:"Thaink yoo veri much."}
+];
+
+var li = 0, si = 0;
+
+function show(id){
+  ["learn","speak","quiz"].forEach(function(n){
+    document.getElementById(n).classList.toggle("hidden", n!==id);
+    document.getElementById("t-"+({learn:"learn",speak:"speak",quiz:"quiz"}[n])).classList.toggle("on", n===id);
+  });
+  if(id==="quiz") startQuiz();
+  if(id==="speak") drawS();
+}
+
+// ---- Listen (phone bolta hai) ----
+function speak(text){
+  if(!window.speechSynthesis){ alert("Is browser mein awaaz nahi chalti."); return; }
+  window.speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.rate = 0.85;
+  window.speechSynthesis.speak(u);
+}
+
+// ---- Lessons screen ----
+function drawL(){
+  var x = L[li];
+  document.getElementById("l-count").textContent = "Sentence " + (li+1) + " of " + L.length;
+  document.getElementById("l-en").textContent = x.en;
+  document.getElementById("l-hi").textContent = x.hi;
+  document.getElementById("l-say").textContent = "Bolne ka tarika: " + x.say;
+}
+function moveL(d){ li = (li + d + L.length) % L.length; drawL(); }
+function goSpeak(){ si = li; show("speak"); }
+
+// ---- Speaking screen ----
+function drawS(){
+  var x = L[si];
+  document.getElementById("s-count").textContent = "Sentence " + (si+1) + " of " + L.length;
+  document.getElementById("s-en").textContent = x.en;
+  document.getElementById("s-hi").textContent = x.hi;
+  document.getElementById("s-res").classList.add("hidden");
+}
+function moveS(d){ si = (si + d + L.length) % L.length; drawS(); }
+
+function clean(t){ return t.toLowerCase().replace(/[^a-z ]/g,"").trim().split(/\s+/); }
+
+function listen(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var res = document.getElementById("s-res");
+  res.classList.remove("hidden");
+  if(!SR){
+    res.innerHTML = "<span class='bad'>Is browser mein bolkar check nahi hota. Chrome mein kholkar try kijiye.</span>";
+    return;
+  }
+  var r = new SR();
+  r.lang = "en-US";
+  r.interimResults = false;
+  r.maxAlternatives = 1;
+  var btn = document.getElementById("micBtn");
+  btn.textContent = "🎙️ Listening...";
+  res.textContent = "Boliye...";
+  r.onresult = function(e){
+    var said = e.results[0][0].transcript;
+    var want = clean(L[si].en), got = clean(said);
+    var hit = want.filter(function(w){ return got.indexOf(w) > -1; }).length;
+    var pct = Math.round(hit / want.length * 100);
+    var msg = pct >= 80 ? "<span class='good'>🎉 Bahut badhiya!</span>"
+            : pct >= 50 ? "<span>👍 Achha! Ek baar aur try kijiye.</span>"
+            : "<span class='bad'>Phir se koshish kijiye. Pehle 🔊 Listen dabaiye.</span>";
+    res.innerHTML = "Aapne kaha: <b>" + said + "</b><br>Match: <b>" + pct + "%</b><br>" + msg;
+  };
+  r.onerror = function(e){
+    res.innerHTML = "<span class='bad'>Mic chalu nahi hua. Mic ki permission allow kijiye.</span>";
+  };
+  r.onend = function(){ btn.textContent = "🎤 Tap and speak"; };
+  r.start();
+}
+
+// ---- Quiz ----
+var qs = [], qi = 0, score = 0, locked = false;
+
+function shuffle(a){ return a.slice().sort(function(){ return Math.random() - 0.5; }); }
+
+function startQuiz(){
+  qs = shuffle(L).slice(0, 5);
+  qi = 0; score = 0; locked = false;
+  drawQ();
+}
+
+function drawQ(){
+  var box = document.getElementById("q-box");
+  if(qi >= qs.length){
+    var emoji = score >= 4 ? "🏆" : score >= 3 ? "👏" : "💪";
+    box.innerHTML = "<h2>Quiz complete!</h2><div class='big'>" + emoji + "</div>" +
+      "<div class='en' style='text-align:center'>" + score + " / " + qs.length + "</div>" +
+      "<p style='text-align:center'>" + (score >= 4 ? "Zabardast!" : "Lessons dobara dekhiye aur phir try kijiye.") + "</p>" +
+      "<button class='btn' onclick='startQuiz()'>Play again</button>";
+    return;
+  }
+  var q = qs[qi];
+  var wrong = shuffle(L.filter(function(x){ return x.en !== q.en; })).slice(0, 3);
+  var opts = shuffle([q].concat(wrong));
+  var html = "<div class='count'>Question " + (qi+1) + " of " + qs.length + "</div>" +
+    "<h2>Iska English kya hoga?</h2><div class='hi'>" + q.hi + "</div>";
+  opts.forEach(function(o, i){
+    html += "<button class='opt' data-en=\"" + o.en + "\" onclick='pick(this)'>" + o.en + "</button>";
+  });
+  html += "<div id='q-msg'></div>";
+  box.innerHTML = html;
+  locked = false;
+}
+
+function pick(b){
+  if(locked) return;
+  locked = true;
+  var right = qs[qi].en;
+  var all = document.querySelectorAll("#q-box .opt");
+  for(var i = 0; i < all.length; i++){
+    if(all[i].getAttribute("data-en") === right) all[i].classList.add("ok");
+  }
+  var msg = document.getElementById("q-msg");
+  if(b.getAttribute("data-en") === right){
+    score++;
+    msg.innerHTML = "<div class='result good'>✅ Sahi jawab!</div>";
+  } else {
+    b.classList.add("bad");
+    msg.innerHTML = "<div class='result bad'>❌ Galat. Sahi jawab upar hara hai.</div>";
+  }
+  msg.innerHTML += "<button class='btn' onclick='qi++;drawQ()'>Next ➡</button>";
+}
+
+drawL();
+</script>
+</body>
+</html>
+
+
+
